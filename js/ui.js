@@ -1,4 +1,3 @@
-// misc ui: status, progress, dialog, toast, fab
 import { generate } from './generate.js';
 import { t } from './i18n.js';
 import { $, state } from './state.js';
@@ -65,12 +64,10 @@ export function toast(msg, ms = 2200) {
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-
 export function formatSize(n) {
   return n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 }
 
-// phone warning, once per session
 export function mobileNotice() {
   const isMobile =
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
@@ -86,7 +83,6 @@ export function mobileNotice() {
   });
 }
 
-// floating go btn, only when the real one is off screen
 const seen = { go: false, stepLayout: false };
 
 export function updateFab() {

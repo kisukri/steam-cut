@@ -1,7 +1,3 @@
-// dig cover art out of music files (+ title/artist while we're there)
-// mp3 = ID3v2 APIC/PIC, flac = PICTURE, m4a = moov/udta/meta/ilst/covr
-// no libs on purpose, these formats are simple enough
-
 const td = (enc) => new TextDecoder(enc);
 
 function sniff(b) {
@@ -12,7 +8,6 @@ function sniff(b) {
   return '';
 }
 
-/* id3 - v2.2/2.3/2.4 all slightly diff, ugh */
 const synch = (b, o) => (b[o] << 21) | (b[o + 1] << 14) | (b[o + 2] << 7) | b[o + 3];
 const be32 = (b, o) => ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3];
 
@@ -25,7 +20,6 @@ function id3Text(data) {
   return s.replace(/\0+$/, '').split('\0')[0].trim();
 }
 
-// skip \0-terminated str. utf16 ends w/ \0\0 on even offset, got bitten by this
 function skipStr(b, o, enc) {
   if (enc === 1 || enc === 2) {
     while (o + 1 < b.length && !(b[o] === 0 && b[o + 1] === 0)) o += 2;
@@ -41,7 +35,7 @@ function parseId3(b) {
   const flags = b[5];
   const end = Math.min(b.length, 10 + synch(b, 6));
   let o = 10;
-  if (flags & 0x40 && ver >= 3) o += ver === 4 ? synch(b, o) : be32(b, o) + 4; // ext hdr, v4 size is synchsafe
+  if (flags & 0x40 && ver >= 3) o += ver === 4 ? synch(b, o) : be32(b, o) + 4;
   const out = { pics: [] };
   const v22 = ver === 2;
   const hdr = v22 ? 6 : 10;
@@ -57,8 +51,8 @@ function parseId3(b) {
     else if (id === 'APIC' || id === 'PIC') {
       const enc = data[0];
       let p = 1;
-      if (id === 'PIC') p += 3; // v2.2: 3 char fmt like JPG
-      else p = skipStr(data, p, 0); // mime always latin1
+      if (id === 'PIC') p += 3;
+      else p = skipStr(data, p, 0);
       const type = data[p];
       p = skipStr(data, p + 1, enc);
       out.pics.push({ type, data: data.subarray(p) });
@@ -67,7 +61,6 @@ function parseId3(b) {
   return out;
 }
 
-/* flac */
 function parseFlac(b) {
   if (b[0] !== 0x66 || b[1] !== 0x4c || b[2] !== 0x61 || b[3] !== 0x43) return null;
   const out = { pics: [] };
@@ -81,13 +74,12 @@ function parseFlac(b) {
     if (type === 6) {
       const ptype = be32(d, 0);
       let p = 4;
-      p += 4 + be32(d, p); // mime
-      p += 4 + be32(d, p); // desc
-      p += 16; // w h depth colors, don't need
+      p += 4 + be32(d, p);
+      p += 4 + be32(d, p);
+      p += 16;
       const n = be32(d, p);
       out.pics.push({ type: ptype, data: d.subarray(p + 4, p + 4 + n) });
     } else if (type === 4) {
-      // vorbis comments are LE (!) unlike the rest
       const le = (q) => d[q] | (d[q + 1] << 8) | (d[q + 2] << 16) | (d[q + 3] << 24);
       let p = 4 + le(0);
       const cnt = le(p);
@@ -108,7 +100,6 @@ function parseFlac(b) {
   return out;
 }
 
-/* m4a */
 function atoms(b, start, end, cb) {
   let o = start;
   while (o + 8 <= end) {
@@ -116,7 +107,7 @@ function atoms(b, start, end, cb) {
     const type = td('latin1').decode(b.subarray(o + 4, o + 8));
     let hdr = 8;
     if (size === 1) {
-      size = be32(b, o + 12); // 64bit size, low word is fine, nobody has 4GB songs
+      size = be32(b, o + 12);
       hdr = 16;
     } else if (size === 0) size = end - o;
     if (size < hdr) break;
@@ -130,12 +121,12 @@ function parseMp4(b) {
   const out = { pics: [] };
   const dataOf = (s, e, fn) =>
     atoms(b, s, e, (t, ds, de) => {
-      if (t === 'data') fn(b.subarray(ds + 8, de)); // skip type+locale
+      if (t === 'data') fn(b.subarray(ds + 8, de));
     });
   const walk = (s, e) =>
     atoms(b, s, e, (t, ds, de) => {
       if (t === 'moov' || t === 'udta' || t === 'ilst') walk(ds, de);
-      else if (t === 'meta') walk(ds + 4, de); // meta is a full atom, +4
+      else if (t === 'meta') walk(ds + 4, de);
       else if (t === 'covr') dataOf(ds, de, (d) => out.pics.push({ type: 3, data: d }));
       else if (t === '©nam') dataOf(ds, de, (d) => (out.title = td('utf-8').decode(d)));
       else if (t === '©ART') dataOf(ds, de, (d) => (out.artist = td('utf-8').decode(d)));
@@ -144,10 +135,8 @@ function parseMp4(b) {
   return out;
 }
 
-// -> { pics, title, artist }, null = no idea what this is
 export async function readTags(file) {
   const b = new Uint8Array(await file.arrayBuffer());
-  // some flac/wav have id3 glued in front, check what's after
   const id3 = parseId3(b);
   const rest = id3 ? b.subarray(Math.min(b.length, 10 + synch(b, 6))) : b;
   const more = parseFlac(rest) || parseMp4(rest);
@@ -159,7 +148,6 @@ export async function readTags(file) {
   };
 }
 
-// -> { blob, title, artist }. throws 'nocover' / 'format'
 export async function extractCover(file) {
   const r = await readTags(file);
   if (!r) throw new Error('format');

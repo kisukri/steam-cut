@@ -1,5 +1,3 @@
-// lang pick order: ?lang= > saved > browser > zh
-// 1 file per lang, only load the one we need
 export const LANGS = { zh: '中文', en: 'EN', ja: '日本語' };
 const DEFAULT = 'zh';
 const STORE_KEY = 'ssc-lang';
@@ -63,7 +61,6 @@ export function applyDom(root = document) {
   });
 }
 
-// lang btns, faq page uses this too
 export function mountLangSwitch(box, onChange) {
   for (const k in LANGS) {
     const b = document.createElement('button');

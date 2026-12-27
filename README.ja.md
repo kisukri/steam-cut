@@ -11,7 +11,7 @@ Steam プロフィールのショーケース素材を作るフロントエン�
 - 動画 / GIF / 画像を、ワークショップ（5 枠）、アートワーク / スクリーンショット（2 枠）、おすすめアートワーク（1 枠）用の GIF に分割
 - 画像やアルバムアートを回るレコード / CD にして、ガイドのアイコンに
 - 曲から「プレイヤー風」のガイドタイトルと説明文を作成
-- ショーケースごとのアップロード用コンソールコードを表示
+- ショーケースごとのアップロード方法を表示：ワークショップはユーザースクリプト、その他はコンソールコード
 
 ## 技術スタック
 
@@ -34,6 +34,7 @@ Steam プロフィールのショーケース素材を作るフロントエン�
 - **上限に収める**（ショーケース 5MB、ガイド画像 2MB）：各コマは前のコマから変化したピクセルだけを保存します。変化のない部分はほとんど容量を使わないので、静止部分の多い素材はより多くのコマを残せます。それでも超える場合は「画質優先」（より低い均等なフレームレートで取り直す）か「なめらかさ優先」（先に色数を最小 32 色まで減らし、次にフレームレート）を選べます。回るレコードは少ない等間隔のコマで描き直します
 - **Hex 編集**：GIF の最後のバイト `0x3B` を `0x21` に変えると、Steam が再圧縮しなくなります
 - **アップロード用コード**：Steam のアップロードページのコンソールで `$J` を使って隠しフォームの値を変え（例：`image_width` を 1000、`image_height` を 1）、もう一度読んで反映を確認します
+- **ワークショップ用スクリプト**（`workshop-upload.user.js`）：フォームを書き換える以前の方法は現在アートワークになるため、Steam チャットページのログイン済み接続を使って直接公開します。公式のインターフェースではありません
 - **回るレコード**：Canvas でコマごとにジャケットを回転させ、その上に動かない反射を描きます。円の外と中央の穴は透明（不透明なピクセルだけを減色し、透明用にインデックスを 1 つ確保）
 - **アルバムアート**：ファイルのバイトを直接解析。mp3 は ID3v2 の APIC、flac は PICTURE ブロック、m4a は `covr` atom。曲名とアーティストも一緒に取得
 - **プレイヤーテキスト**：`─` と丸で再生位置のバーを組み立てます。Steam のショーケースは説明文の改行をスペースにするので、1 行で書いて幅で折り返させています
@@ -52,6 +53,7 @@ python3 -m http.server 8000
 ```
 index.html / faq.html  ページ
 css/style.css          スタイル
+workshop-upload.user.js  ワークショップ用スクリプト
 js/app.js              入口
 js/source.js           ファイル読み込み
 js/media.js            動画 / GIF / 画像のデコード
@@ -72,7 +74,7 @@ vendor/                gifenc、gifuct-js、JSZip（MIT）
 
 ## 参考と謝辞
 
-他のプロジェクトのコードはコピーしていません。参照した資料：
+`workshop-upload.user.js` のプロトコルと保存先チェックの部分は [steam-showcase-uploader](https://github.com/ZZZ-Phaethon-666/steam-showcase-uploader)（MIT、ライセンス全文はスクリプト冒頭）を改変したものです。それ以外に他のプロジェクトのコードはコピーしていません。参照した資料：
 
 - サイズとアップロード用コード：[ayricky](https://github.com/ayricky/steam-workshop-splitter)、[james-ccg](https://github.com/james-ccg/steam-artwork-cropper)、[Fameboyq](https://github.com/Fameboyq/steam-artwork-cropper)、[Dxrmy](https://github.com/Dxrmy/steam-long-artwork-uploader)、[lannahirave](https://github.com/lannahirave/steam-artwork-simplifier)、[XTsat](https://github.com/XTsat/SteamGuide)、[sapic（steam.design）](https://github.com/sapic/sapic)
 - アップロード手順：Steam ガイド [748624905](https://steamcommunity.com/sharedfiles/filedetails/?id=748624905)、[1655670004](https://steamcommunity.com/sharedfiles/filedetails/?id=1655670004)、[1717371438](https://steamcommunity.com/sharedfiles/filedetails/?id=1717371438)、[1128250496](https://steamcommunity.com/sharedfiles/filedetails/?id=1128250496)、[1672930440](https://steamcommunity.com/sharedfiles/filedetails/?id=1672930440)、[博客園](https://www.cnblogs.com/wayne-tao/p/12128444.html)、[知乎](https://zhuanlan.zhihu.com/p/151876875)

@@ -1,4 +1,3 @@
-// main. wires everything up
 import { LAYOUT_TARGETS } from './codes.js';
 import { bindDemo } from './demo.js';
 import { bindOutput } from './generate.js';
@@ -49,7 +48,6 @@ export function applyLanguage() {
   updatePlayLabel();
   updateSpinLabel();
   if (state.updateDemoLabel) state.updateDemoLabel();
-  if (state.updateDemoToggle) state.updateDemoToggle();
   state.panels.forEach((p) => p.render());
   if (state.source) {
     showFileInfo();

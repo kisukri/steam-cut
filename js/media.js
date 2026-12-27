@@ -1,5 +1,15 @@
 import { parseGIF, decompressFrames } from '../vendor/gifuct.esm.js';
 import { t } from './i18n.js';
+import { openTrack } from './mp4.js';
+
+const USUAL_FPS = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60];
+
+function snapFps(fps) {
+  const near = USUAL_FPS.reduce((a, b) => (Math.abs(b - fps) < Math.abs(a - fps) ? b : a));
+  if (Math.abs(fps - near) / near < 0.05) fps = near;
+  return fps >= 5 && fps <= 240 ? fps : 0;
+}
+
 const AUDIO_RE = /\.(mp3|flac|m4a|aac|mp4a|alac|ogg|opus|wav)$/i;
 
 export async function loadSource(file) {
@@ -67,7 +77,8 @@ class VideoSource {
     this.height = v.videoHeight;
     this.duration = v.duration;
     if (!this.width || !this.height) throw new Error(t('err.video'));
-    this.fps = await this.detectFps();
+    this.track = await openTrack(file, this.width, this.height).catch(() => null);
+    this.fps = (this.track && snapFps(this.track.fps)) || (await this.detectFps());
   }
 
   detectFps() {
@@ -83,9 +94,7 @@ class VideoSource {
         const gaps = [];
         for (let i = 1; i < times.length; i++) if (times[i] > times[i - 1]) gaps.push(times[i] - times[i - 1]);
         gaps.sort((a, b) => a - b);
-        let fps = gaps.length >= 4 ? 1 / gaps[gaps.length >> 1] : 0;
-        for (const c of [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60]) if (Math.abs(fps - c) / c < 0.02) fps = c;
-        if (!(fps >= 5 && fps <= 240)) fps = 0;
+        const fps = gaps.length >= 4 ? snapFps(1 / gaps[gaps.length >> 3]) : 0;
         this.seek(0).then(() => resolve(fps));
       };
       const tick = (now, meta) => {
@@ -132,15 +141,47 @@ class VideoSource {
     this.video.pause();
     const step = 1 / fps;
     const n = Math.max(1, Math.round((end - start) * fps));
-    for (let i = 0; i < n; i++) {
-      const t = Math.min(this.frameTime(start + i * step), this.duration - 0.001);
-      await this.seek(t);
-      yield { drawable: this.video, delay: 1000 / fps };
+    const times = Array.from({ length: n }, (_, i) => this.frameTime(start + i * step));
+    for await (const drawable of this.pick(times)) yield { drawable, delay: 1000 / fps };
+  }
+
+  async *pick(times) {
+    let i = 0;
+    if (this.track) {
+      try {
+        for await (const frame of this.track.frames(times)) {
+          yield frame;
+          i++;
+        }
+        return;
+      } catch (e) {
+        console.warn(e);
+        this.track = null;
+      }
     }
+    for (; i < times.length; i++) yield await this.renderAt(times[i]);
+  }
+
+  async fork() {
+    if (this.track) return this;
+    if (this.twin) return this.twin;
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.src = this.url;
+    await new Promise((resolve, reject) => {
+      v.onloadeddata = resolve;
+      v.onerror = reject;
+    });
+    const twin = Object.create(this);
+    twin.video = v;
+    return (this.twin = twin);
   }
 
   dispose() {
     this.video.pause();
+    if (this.twin) this.twin.video.removeAttribute('src');
     URL.revokeObjectURL(this.url);
   }
 }
@@ -174,6 +215,10 @@ class GifSource {
     this.duration = acc / 1000;
     this.animated = frames.length > 1;
 
+    this.setup();
+  }
+
+  setup() {
     this.canvas = document.createElement('canvas');
     this.canvas.width = this.width;
     this.canvas.height = this.height;
@@ -254,6 +299,14 @@ class GifSource {
       this.goTo(this.indexAt(start + k / fps));
       yield { drawable: this.canvas, delay: 1000 / fps };
     }
+  }
+
+  async fork() {
+    if (!this.twin) {
+      this.twin = Object.create(this);
+      this.twin.setup();
+    }
+    return this.twin;
   }
 
   dispose() {}

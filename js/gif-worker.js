@@ -1,4 +1,5 @@
 import { GIFEncoder, quantize, applyPalette } from '../vendor/gifenc.esm.js';
+import { pack } from './pack.js';
 
 const GRAY_T = 14;
 const luma = (r, g, b) => (r * 77 + g * 150 + b * 29 + 128) >> 8;
@@ -139,10 +140,11 @@ function mixIndex(full, w, pal) {
     const r = full[p];
     const g = full[p + 1];
     const b = full[p + 2];
-    const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+    const fine = r < 64 && g < 64 && b < 64;
+    const key = fine ? (1 << 18) | (r << 12) | (g << 6) | b : ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
     let e = mixCache.get(key);
     if (!e) {
-      e = mixFor((r & 252) | 2, (g & 252) | 2, (b & 252) | 2);
+      e = fine ? mixFor(r, g, b) : mixFor((r & 252) | (r >> 6), (g & 252) | (g >> 6), (b & 252) | (b >> 6));
       mixCache.set(key, e);
     }
     index[i] = e[2] > BAYER[(((i / w) | 0) & 7) * 8 + (i % w & 7)] ? e[1] : e[0];
@@ -199,9 +201,30 @@ function subsample(full, w, h, step, opaqueOnly) {
   return out.slice(0, o);
 }
 
+let grabCtx = null;
+
+async function grabFrame({ id, frame, crop, w, h, bg, bands, band, packed }) {
+  if (!grabCtx || grabCtx.canvas.width !== w || grabCtx.canvas.height !== h) grabCtx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+  grabCtx.imageSmoothingQuality = 'high';
+  grabCtx.fillStyle = bg;
+  grabCtx.fillRect(0, 0, w, h);
+  grabCtx.drawImage(frame, crop.x, crop.y, crop.w, crop.h, 0, 0, w, h);
+  frame.close();
+  const px = grabCtx.getImageData(0, 0, w, h).data;
+  const size = w * band * 4;
+  const strip = new Uint8ClampedArray(size * bands.length);
+  bands.forEach((y, i) => strip.set(px.subarray(y * w * 4, y * w * 4 + size), i * size));
+  const data = packed ? await pack(px) : px.buffer;
+  self.postMessage({ id, data, strip }, [data, strip.buffer]);
+}
+
 self.onmessage = (e) => {
   const d = e.data;
   try {
+    if (d.type === 'grab') {
+      grabFrame(d).catch((err) => self.postMessage({ id: d.id, error: String((err && err.message) || err) }));
+      return;
+    }
     if (d.type === 'index') {
       const full = new Uint8ClampedArray(d.rgba);
       const { palette, index } = toIndex(full, d.w, d.h, d.step, d.colors, d.alpha, d.palette, d.gray, d.dither);
@@ -343,6 +366,7 @@ self.onmessage = (e) => {
         frame0 = shown.slice();
         cnt.fill(0);
       }
+      const trace = [];
       for (let i = 0; i < N; i++) {
         const pal = d.palettes[i];
         const ti = d.alpha ? pal.findIndex((c) => c[3] === 0) : -1;
@@ -363,10 +387,19 @@ self.onmessage = (e) => {
           transparentIndex: delta ? keepIdx : ti >= 0 ? ti : 0,
           dispose: delta ? 1 : dispose,
         });
+        if (d.trace) trace.push(gif.bytesView().length);
+        if (d.stop && i % 8 === 7 && gif.bytesView().length > d.stop) {
+          self.postMessage({ size: Math.round((gif.bytesView().length * N) / (i + 1)), bytes: null });
+          return;
+        }
       }
       gif.finish();
+      if (d.trace) {
+        self.postMessage({ trace });
+        return;
+      }
       const bytes = gif.bytes();
-      self.postMessage({ bytes }, [bytes.buffer]);
+      self.postMessage({ bytes, size: bytes.length }, [bytes.buffer]);
       return;
     }
     throw new Error('unknown task: ' + d.type);

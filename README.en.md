@@ -11,7 +11,7 @@ A front-end-only tool for Steam profile showcase assets. Everything runs locally
 - Slices video / GIF / images into GIFs for Workshop (5 slots), Artwork / Screenshot (2), and Featured Artwork (1)
 - Turns an image or album cover into a spinning vinyl / CD for a guide icon
 - Builds a "music player" style guide title and description from a song
-- Gives the console upload code for each showcase
+- Gives the upload method for each showcase: a userscript for Workshop, console codes for the rest
 
 ## Tech stack
 
@@ -34,6 +34,7 @@ A front-end-only tool for Steam profile showcase assets. Everything runs locally
 - **Fitting the limit** (5MB showcases, 2MB guide images): each frame stores only the pixels that changed since the previous one, and unchanged areas cost almost nothing, so clips with still areas keep more frames. If it's still over, you choose: keep quality (capture again at a lower, even frame rate) or keep it smooth (fewer colors first, down to 32, then frame rate). A spinning disc is re-rendered with fewer, evenly spaced frames
 - **Hex edit**: the GIF's last byte `0x3B` becomes `0x21`, so Steam doesn't recompress it
 - **Upload codes**: in the Steam upload page console, `$J` sets hidden form fields (e.g. `image_width` 1000, `image_height` 1), then reads them back to confirm
+- **Workshop script** (`workshop-upload.user.js`): the old form edit now produces Artwork items, so a userscript publishes directly through the Steam chat page's signed-in connection. This is not an official interface
 - **Spinning disc**: each frame rotates the cover on a Canvas, then draws a fixed glare on top. Outside the circle and the center hole are transparent (only opaque pixels are quantized, one index is reserved for transparency)
 - **Album cover**: file bytes are parsed directly: ID3v2 APIC for mp3, the PICTURE block for flac, the `covr` atom for m4a. Title and artist come along
 - **Player text**: the bar is built from `─` plus a dot placed by the current time. Steam turns newlines in the description into spaces, so it's written as one line and wraps by width
@@ -52,6 +53,7 @@ python3 -m http.server 8000
 ```
 index.html / faq.html  pages
 css/style.css          styles
+workshop-upload.user.js  Workshop upload userscript
 js/app.js              entry
 js/source.js           file loading
 js/media.js            video / GIF / image decoding
@@ -72,7 +74,7 @@ vendor/                gifenc, gifuct-js, JSZip (MIT)
 
 ## References and credits
 
-No code was copied from other projects. Sources consulted:
+The protocol and storage checks in `workshop-upload.user.js` are adapted from [steam-showcase-uploader](https://github.com/ZZZ-Phaethon-666/steam-showcase-uploader) (MIT, full license at the top of the script). No other code was copied from other projects. Sources consulted:
 
 - Sizes and upload codes: [ayricky](https://github.com/ayricky/steam-workshop-splitter), [james-ccg](https://github.com/james-ccg/steam-artwork-cropper), [Fameboyq](https://github.com/Fameboyq/steam-artwork-cropper), [Dxrmy](https://github.com/Dxrmy/steam-long-artwork-uploader), [lannahirave](https://github.com/lannahirave/steam-artwork-simplifier), [XTsat](https://github.com/XTsat/SteamGuide), [sapic (steam.design)](https://github.com/sapic/sapic)
 - Upload guides: Steam guides [748624905](https://steamcommunity.com/sharedfiles/filedetails/?id=748624905), [1655670004](https://steamcommunity.com/sharedfiles/filedetails/?id=1655670004), [1717371438](https://steamcommunity.com/sharedfiles/filedetails/?id=1717371438), [1128250496](https://steamcommunity.com/sharedfiles/filedetails/?id=1128250496), [1672930440](https://steamcommunity.com/sharedfiles/filedetails/?id=1672930440), [cnblogs](https://www.cnblogs.com/wayne-tao/p/12128444.html), [Zhihu](https://zhuanlan.zhihu.com/p/151876875)

@@ -1,26 +1,17 @@
-// the spinning disc for guide icons
-// vinyl / cd / plain / square
-// glare drawn after rotate so it doesn't spin w/ the disc (looks fake otherwise)
-// spin off -> just an animated icon
-
 const TAU = Math.PI * 2;
 
 export function discPlan(source, { start, end, fps, period, spin = true, n: nOverride }) {
   if (!spin) {
-    // no spin + still img -> 1 frame, done
     if (!source.animated) return { clip: 0, turns: 0, n: 1 };
     const clip = Math.max(0.1, end - start);
     return { clip, turns: 0, n: Math.max(1, Math.round(clip * fps)) };
   }
-  // anim src: whole turns per clip or the loop jumps
   const clip = source.animated ? Math.max(0.1, end - start) : period;
   const turns = source.animated ? Math.max(1, Math.round(clip / period)) : 1;
-  // still img: caller can ask for fewer frames (to fit 2MB) instead of dropping some
   const n = !source.animated && nOverride ? nOverride : Math.max(2, Math.round(clip * fps));
   return { clip, turns, n };
 }
 
-// frame counts where every frame gets the same whole 1/100s delay -> even spin, no stutter
 export function evenFrameCounts(period, maxN) {
   const total = Math.round(period * 100);
   const out = [];
@@ -30,9 +21,11 @@ export function evenFrameCounts(period, maxN) {
 
 export async function* discFrames(source, opts) {
   const { clip, turns, n } = discPlan(source, opts);
+  const at = (i) => (source.animated ? opts.start + (i / n) * clip : 0);
+  const run = source.pick && source.pick(Array.from({ length: n }, (_, i) => at(i)))[Symbol.asyncIterator]();
   for (let i = 0; i < n; i++) {
     const k = i / n;
-    const drawable = await source.renderAt(source.animated ? opts.start + k * clip : 0);
+    const drawable = run ? (await run.next()).value : await source.renderAt(at(i));
     yield { drawable, delay: n > 1 ? (clip * 1000) / n : 0, angle: opts.dir * TAU * turns * k };
   }
 }
@@ -68,7 +61,6 @@ export function paintDisc(ctx, S, drawable, crop, angle, { style, bg, transparen
     return;
   }
   const R = (S / 2) * 0.96;
-  // edge = black rim, % of radius
   const L = R * (1 - Math.min(90, Math.max(5, edge)) / 100);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -81,11 +73,9 @@ export function paintDisc(ctx, S, drawable, crop, angle, { style, bg, transparen
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // spins
   ctx.save();
   ctx.rotate(angle);
   ctx.beginPath();
-  // a bit past R: the real edge is cut later by a fixed (unrotated) mask
   ctx.arc(0, 0, R + 2, 0, TAU);
   ctx.clip();
   if (style === 'vinyl') {
@@ -111,15 +101,12 @@ export function paintDisc(ctx, S, drawable, crop, angle, { style, bg, transparen
     ctx.arc(0, 0, L, 0, TAU);
     ctx.stroke();
   } else {
-    // solid backing so the rotated cover's soft edges never leave see-through px inside the disc
-    // (keeps the transparent area identical every frame -> gif can skip the flashy clear between frames)
     ctx.fillStyle = '#000';
     ctx.fillRect(-R - 3, -R - 3, R * 2 + 6, R * 2 + 6);
     ctx.drawImage(drawable, crop.x, crop.y, crop.w, crop.h, -R, -R, R * 2, R * 2);
   }
   ctx.restore();
 
-  // doesn't spin
   ctx.save();
   ctx.beginPath();
   ctx.arc(0, 0, R, 0, TAU);
@@ -168,8 +155,6 @@ export function paintDisc(ctx, S, drawable, crop, angle, { style, bg, transparen
     if (withHole) hole(ctx, style === 'cd' ? R * 0.075 : R * 0.035, transparent, bg);
   }
   if (transparent) {
-    // fixed edge: rotated clip paths rasterize a hair differently each angle, which made edge px
-    // flip between see-through and solid. same mask every frame -> gif can keep frames (no flash)
     ctx.globalCompositeOperation = 'destination-in';
     ctx.beginPath();
     ctx.arc(0, 0, R, 0, TAU);

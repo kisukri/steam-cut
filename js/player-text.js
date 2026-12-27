@@ -1,7 +1,3 @@
-// fake music player text for the guide showcase
-// NOTE steam eats newlines in the desc! bar + controls = 1 line, wraps by width
-// font isn't monospace so it's never pixel perfect
-
 export const DOTS = ['⚪️', '●', '○', '◉', '🔘'];
 
 export function fmtTime(sec) {
@@ -12,7 +8,6 @@ export function fmtTime(sec) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-// "4:03" / "1:02:03" / "243" -> sec, NaN = bad input
 export function parseTime(str) {
   const parts = String(str).trim().split(':');
   if (!parts.length || parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) return NaN;
@@ -25,7 +20,6 @@ export function buildBar(pos, dur, len, dot) {
   return '─'.repeat(k) + dot + '─'.repeat(len - 1 - k);
 }
 
-// title -> guide title box, desc -> guide description box
 export function buildPlayerParts({ title, artist, pos, dur, len, dot, playing }) {
   const btn = playing ? '▐▐' : '►';
   const ctl = `◄◄⠀${btn} ⠀►►⠀⠀　　⠀${fmtTime(pos)}/${fmtTime(dur)}　　 ──○─🔊⠀　　　ᴴᴰ ⚙️ ❐⊏⊐`;

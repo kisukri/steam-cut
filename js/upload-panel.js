@@ -1,10 +1,8 @@
-// upload steps + code panels
-import { blankCode, GUIDE_URL, GUIDE_URL_STEAM, LAYOUT_TARGETS, mainCode, mergedCode, showcaseInfo, UPLOAD_URL } from './codes.js';
+import { blankCode, CHAT_URL, GUIDE_URL, GUIDE_URL_STEAM, LAYOUT_TARGETS, mainCode, MANAGER_URL, mergedCode, SCRIPT_URL, showcaseInfo, UPLOAD_URL } from './codes.js';
 import { t } from './i18n.js';
 import { $, layout, state } from './state.js';
 import { copyText } from './ui.js';
 
-// code tab at the bottom follows the layout
 export function syncCodeTab() {
   const panel = state.panels.find((p) => p.box === $('codePanel'));
   if (!panel) return;
@@ -24,8 +22,18 @@ export function stepsFor(key, names) {
       info.place,
     ];
   }
+  if (key === 'workshop') {
+    const files = names && names.length ? `<b>${names[0]}</b> ~ <b>${names[names.length - 1]}</b>` : t('wstep.files');
+    return [
+      t('wstep.install', { manager: MANAGER_URL, script: SCRIPT_URL }) + `<br><span class="meta">${t('wstep.allow')}</span>`,
+      t('wstep.open', { url: CHAT_URL }),
+      t('wstep.pick', { files }),
+      t('wstep.upload') + `<br><span class="meta">${t('wstep.retry')}</span>`,
+      info.place,
+    ];
+  }
   const file = names && names.length > 1 ? t('step.fileList') : names && names.length ? t('step.fileOne', { name: names[0] }) : t('step.fileAny');
-  const title = state.merge ? t('step.titleBlank') : key === 'workshop' ? t('step.titleNum') : t('step.titleAny');
+  const title = state.merge ? t('step.titleBlank') : t('step.titleAny');
   return [
     t('step.open', { url: UPLOAD_URL, file }),
     title,
@@ -37,19 +45,11 @@ export function stepsFor(key, names) {
 
 export function codeBox(label, code, extraBar = '') {
   return `<div class="code-block">
-      <div class="code-label"><span>${label}</span>${extraBar}</div>
-      <div class="codebox">
-        <div class="codebox-bar">
-          <span class="dots"><i></i><i></i><i></i></span>
-          <span class="title">Console</span>
-          <button type="button" class="copy" data-code="${encodeURIComponent(code)}">${t('code.copy')}</button>
-        </div>
-        <pre></pre>
-      </div>
+      <div class="code-label"><span>${label}</span>${extraBar}<button type="button" class="copy" data-code="${encodeURIComponent(code)}">${t('code.copy')}</button></div>
+      <pre></pre>
     </div>`;
 }
 
-// names optional
 export function renderCodePanel(box, keys, names) {
   const panel = {
     box,
@@ -59,7 +59,8 @@ export function renderCodePanel(box, keys, names) {
     render() {
       const key = this.current;
       const info = showcaseInfo(key);
-      const main = key === 'guide' ? '' : state.merge ? mergedCode(key) : mainCode(key);
+      const noCode = key === 'guide' || key === 'workshop';
+      const main = noCode ? '' : state.merge ? mergedCode(key) : mainCode(key);
       const tabs =
         keys.length > 1
           ? `<div class="code-tabs">${keys
@@ -68,7 +69,9 @@ export function renderCodePanel(box, keys, names) {
           : '';
       const mergeSwitch = `<label class="switch-row"><input type="checkbox" class="switch merge-toggle"${state.merge ? ' checked' : ''}>${t('code.merge')}</label>`;
       const codes =
-        key === 'guide'
+        key === 'workshop'
+          ? `<p class="notice">${t('wstep.risk')}</p>`
+          : noCode
           ? ''
           : `${codeBox(t('code.main'), main, mergeSwitch)}
         ${state.merge ? '' : codeBox(t('code.blank'), blankCode()) + `<p class="meta blank-hint">${t('code.blankHint')}</p>`}
@@ -92,7 +95,6 @@ export function renderCodePanel(box, keys, names) {
       });
       box.querySelectorAll('.code-tabs .seg-btn').forEach((b) =>
         b.addEventListener('click', () => {
-          // hold the height so a shorter tab (guide) doesn't make the page jump
           box.style.minHeight = box.offsetHeight + 'px';
           this.current = b.dataset.k;
           this.render();
@@ -118,6 +120,7 @@ export function guideText(layoutKey, names) {
     .map((k) => {
       const steps = stepsFor(k, names).map((s, i) => `${i + 1}. ${plain(s)}`).join('\n');
       if (k === 'guide') return `[${t('show.guide')}]\n${GUIDE_URL}\n\n${steps}`;
+      if (k === 'workshop') return `[${t('show.workshop')}]\nTampermonkey: ${MANAGER_URL}\n${t('zip.script')}: ${SCRIPT_URL}\n${t('zip.chat')}: ${CHAT_URL}\n\n${steps}\n\n${plain(t('wstep.risk'))}`;
       return `[${t('show.' + k)}]\n${UPLOAD_URL}\n\n${t('zip.code')}:\n${mainCode(k)}\n\n${t('zip.blank')}:\n${blankCode()}\n\n${steps}`;
     })
     .join('\n\n------------------------------\n\n');

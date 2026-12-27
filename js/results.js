@@ -1,4 +1,3 @@
-// results: file list + downloads
 import { LAYOUT_TARGETS } from './codes.js';
 import { limitMB, sizeLimit } from './export.js';
 import { t } from './i18n.js';
@@ -7,7 +6,6 @@ import { $, state } from './state.js';
 import { copyText, formatSize, toast } from './ui.js';
 import { currentUploadCode, guideText, renderUploadGuide } from './upload-panel.js';
 
-// gif-1.gif, gif-2.gif... left to right, = upload order
 export function fileNames(key, ext) {
   return LAYOUTS[key].widths.map((_, i) => `${ext}-${i + 1}.${ext}`);
 }
@@ -61,7 +59,7 @@ export function renderFiles() {
       <label class="done"><input type="checkbox" class="switch"${r.done[i] ? ' checked' : ''}>${t('res.uploaded')}</label>`;
     li.querySelector('a').addEventListener('click', () => (state.downloaded = true));
     const cc = li.querySelector('.copycode');
-    if (r.layoutKey === 'guide') cc.remove();
+    if (r.layoutKey === 'guide' || r.layoutKey === 'workshop') cc.remove();
     else cc.addEventListener('click', () => copyText(currentUploadCode()));
     li.querySelector('.done input').addEventListener('change', (e) => {
       r.done[i] = e.target.checked;
@@ -81,7 +79,6 @@ export function updateDone(announce) {
   if (announce && n && d === n) toast(t('res.allDone'));
 }
 
-// jszip ~100KB, only load when zip clicked
 let zipLoading;
 function loadJSZip() {
   if (window.JSZip) return Promise.resolve();

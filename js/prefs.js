@@ -18,7 +18,7 @@ export function loadPrefs() {
   if (p.guide) Object.assign(state.guide, p.guide);
   if (typeof p.merge === 'boolean') state.merge = p.merge;
   if (p.colors) $('colors').value = p.colors;
-  if (p.fitMode === 'quality' || p.fitMode === 'smooth') $('fitMode').value = p.fitMode;
+  if (p.fit === 'quality' || p.fit === 'smooth') $('fitMode').value = p.fit;
   if (p.bg) $('bg').value = p.bg;
   SWITCHES.forEach((id) => typeof p[id] === 'boolean' && ($(id).checked = p[id]));
 
@@ -44,7 +44,7 @@ export function savePrefs() {
       guide: state.guide,
       merge: state.merge,
       colors: $('colors').value,
-      fitMode: $('fitMode').value,
+      fit: $('fitMode').value,
       bg: $('bg').value,
       player: readPrefs().player,
     };

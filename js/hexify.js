@@ -1,8 +1,3 @@
-// change the last byte so steam doesn't shrink/recompress it
-// gif: 0x3B -> 0x21
-// png: IEND len -> 1, add 1 byte
-// everyone does this, steam hasn't broken it (yet)
-
 export function hexifyGif(bytes) {
   const out = bytes.slice();
   if (out.length && out[out.length - 1] === 0x3b) out[out.length - 1] = 0x21;

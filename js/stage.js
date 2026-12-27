@@ -1,4 +1,3 @@
-// layout tabs + crop box + undo
 import { LAYOUT_TARGETS } from './codes.js';
 import { enterGuide, stopSpin, updateModeUI } from './guide-ui.js';
 import { t } from './i18n.js';
@@ -48,14 +47,13 @@ export function updateLayoutTabs() {
   $('layouts').querySelectorAll('.layout').forEach((b) => {
     const key = b.dataset.key;
     b.classList.toggle('on', key === state.layoutKey);
-    const tag = key === 'guide' ? t('layout.guide.tag') : t('layout.cols', { n: LAYOUTS[key].widths.length });
-    b.innerHTML = `${t('layout.' + key)}<small>${tag}</small>`;
+    const mini = key === 'guide' ? '<i></i>' : LAYOUTS[key].widths.map((w) => `<i style="flex:${w}"></i>`).join('');
+    b.innerHTML = `<span class="mini${key === 'guide' ? ' disc' : ''}" aria-hidden="true">${mini}</span>${t('layout.' + key)}`;
   });
   $('layoutDesc').textContent = t('layout.' + state.layoutKey + '.desc');
   $('previewHead').textContent = t('show.' + LAYOUT_TARGETS[state.layoutKey][0]);
 }
 
-// undo/redo for crop. wipe on new file / layout switch
 const past = [];
 const future = [];
 const sameCrop = (a, b) => ['x', 'y', 'w', 'h'].every((k) => Math.abs(a[k] - b[k]) < 0.5);
@@ -70,7 +68,6 @@ export function resetCropHistory() {
   updateUndoBtns();
 }
 
-// pass the crop from BEFORE the change
 export function pushCrop(prev) {
   if (!state.source || sameCrop(prev, state.crop)) return;
   past.push({ ...prev });
@@ -92,7 +89,6 @@ function stepCrop(from, to) {
 export const undoCrop = () => stepCrop(past, future);
 export const redoCrop = () => stepCrop(future, past);
 
-// wrap btn actions so they're undoable
 function undoable(fn) {
   return (...a) => {
     if (!state.source) return;
@@ -188,7 +184,6 @@ export function bindCrop() {
       w = right - left;
       h = bottom - top;
       if ($('lockRatio').checked) {
-        // keep ratio, shrink w if h runs off
         h = w / drag.ratio;
         const maxH = north ? bottom : s.height - top;
         if (h > maxH) {
@@ -255,7 +250,7 @@ export function updateCropOverlay() {
 export function bindPresets() {
   $('presets').querySelectorAll('button').forEach((b) =>
     b.addEventListener('click', undoable(() => {
-      const r = Number(b.dataset.r); // h = strip w * r
+      const r = Number(b.dataset.r);
       const s = state.source;
       let cw = s.width;
       let ch = cw * r;

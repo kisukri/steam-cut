@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 import { loadSource } from './media.js';
 import { showAt, stopPlay } from './preview.js';
 import { fitAll, resetCropHistory, selectLayout, sizeStage, squareCrop } from './stage.js';
-import { $, isGuide, MAX_CLIP, STAGE_MAX, state } from './state.js';
+import { $, DEFAULT_CLIP, isGuide, STAGE_MAX, state } from './state.js';
 import { ask, setProgress, setStatus, toast, updateFab } from './ui.js';
 
 export function bindFileInput() {
@@ -26,6 +26,7 @@ export function bindFileInput() {
 
 export function showFileInfo() {
   const src = state.source;
+  document.querySelector('label.cta[for=file]').textContent = t('s1.change');
   const info = $('fileInfo');
   info.removeAttribute('data-i18n');
   const name =
@@ -35,8 +36,8 @@ export function showFileInfo() {
         ? src.audio.title + (src.audio.artist ? ' - ' + src.audio.artist : '')
         : state.file.name;
   info.textContent =
-    `${name} · ${t('kind.' + src.kind)} · ${src.width}×${src.height}` +
-    (src.animated ? ` · ${src.duration.toFixed(2)} ${t('unit.sec')}` : '');
+    `${name}\u2003${t('kind.' + src.kind)}\u2003${src.width}×${src.height}` +
+    (src.animated ? `\u2003${src.duration.toFixed(2)} ${t('unit.sec')}` : '');
 }
 
 export async function openFile(file) {
@@ -56,12 +57,14 @@ export async function openFile(file) {
 
 export async function openSource(src, file) {
   {
+    cancelEstimate();
     if (state.source) state.source.dispose();
     state.source = src;
     state.file = file;
     state.start = 0;
-    state.end = src.animated ? Math.min(src.duration, MAX_CLIP) : 0;
+    state.end = src.animated ? Math.min(src.duration, DEFAULT_CLIP) : 0;
     showFileInfo();
+    document.body.classList.add('loaded');
     $('stepLayout').hidden = false;
     $('stepOutput').hidden = false;
     setupForSource();
@@ -85,11 +88,11 @@ export function setupForSource() {
   const anim = src.animated;
   $('timeBox').hidden = !anim;
   $('fps').querySelector('option[value="0"]').hidden = src.kind !== 'gif';
-  $('fps').value = src.kind === 'gif' ? '0' : isGuide() ? '25' : '15';
+  $('fps').value = src.kind === 'gif' ? '0' : isGuide() ? '25' : '30';
   if (src.kind === 'video' && src.fps && !isGuide()) {
     const opts = [...$('fps').options].map((o) => Number(o.value)).filter((v) => v > 0);
     const even = opts.filter((v) => evenFpsList(src.fps).some((f) => Math.abs(f - v) < 0.26));
-    const pick = even.filter((v) => v <= 20).pop() || even.filter((v) => v <= 30).pop();
+    const pick = even.filter((v) => v <= 30).pop();
     if (pick) $('fps').value = String(pick);
   }
   $('scale').value = anim || isGuide() ? '1' : '2';
@@ -136,6 +139,8 @@ export async function clearAll() {
   $('estInfo').textContent = '';
   setStatus('');
   setProgress(null);
+  document.body.classList.remove('loaded');
+  document.querySelector('label.cta[for=file]').textContent = t('s1.pick');
   $('codesWrap').open = true;
   $('clearBtn').hidden = true;
   updateFab();

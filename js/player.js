@@ -1,4 +1,3 @@
-// player text ctrls, only for music files. lazy loaded
 import { t } from './i18n.js';
 import { readAudioMeta } from './audio-meta.js';
 import { DOTS, fmtTime, parseTime, buildPlayerParts } from './player-text.js';

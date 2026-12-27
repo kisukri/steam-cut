@@ -2,7 +2,7 @@ import { t, applyDom, initI18n, markLang, mountLangSwitch } from './i18n.js';
 import { UPLOAD_URL } from './codes.js';
 
 const $ = (id) => document.getElementById(id);
-const COUNT = 9;
+const COUNT = 10;
 
 function render() {
   applyDom();

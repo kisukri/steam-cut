@@ -11,7 +11,7 @@
 - 把视频 / GIF / 图片切成创意工坊（5 栏）、艺术作品 / 截图（2 栏）、精选艺术作品（1 栏）需要的 GIF
 - 把图片或音乐封面做成会转的唱片 / CD，用作指南图标
 - 根据音乐生成「播放器」样式的指南标题和描述
-- 给出每种展柜的上传控制台代码
+- 给出每种展柜的上传方法：创意工坊用油猴脚本，其他用控制台代码
 
 ## 技术栈
 
@@ -34,6 +34,7 @@
 - **压到上限**（展柜 5MB，指南封面 2MB）：每帧只保存和上一帧相比变化了的像素，没变的部分几乎不占空间，所以静止部分多的素材可以留住更多帧。仍然超出时，可选「优先画质」（用更低、间隔相等的帧率重新截取）或「优先流畅」（先减少颜色数，最低 32 色，再考虑降帧率）。旋转唱片则重新渲染更少的等间隔帧
 - **Hex 修改**：把 GIF 最后一个字节 `0x3B` 改成 `0x21`，Steam 就不会重新压缩
 - **上传代码**：在 Steam 上传页的控制台里用 `$J` 改隐藏表单字段（比如把 `image_width` 设为 1000、`image_height` 设为 1），再读一遍字段确认是否生效
+- **创意工坊脚本**（`workshop-upload.user.js`）：改表单的老办法现在会变成艺术作品，所以改用油猴脚本，借 Steam 聊天页已登录的连接直接发布。使用的并非官方接口
 - **旋转唱片**：Canvas 每帧旋转封面，再画上固定不动的反光；圆外和中间的孔做成透明（只给不透明像素做量化，留一个索引专门表示透明）
 - **音乐封面**：直接解析文件字节，mp3 读 ID3v2 的 APIC，flac 读 PICTURE 块，m4a 读 `covr` atom，顺便取出歌名和歌手
 - **播放器文字**：用 `─` 和圆点拼进度条，按当前时间算圆点位置；Steam 展柜会把描述里的换行变成空格，所以整段写成一行，靠宽度折行
@@ -52,6 +53,7 @@ python3 -m http.server 8000
 ```
 index.html / faq.html  页面
 css/style.css          样式
+workshop-upload.user.js  创意工坊上传脚本（油猴）
 js/app.js              入口
 js/source.js           读取文件
 js/media.js            视频 / GIF / 图片解码
@@ -72,7 +74,7 @@ vendor/                gifenc、gifuct-js、JSZip（MIT）
 
 ## 参考与致谢
 
-没有复制其他项目的代码，以下是参考过的资料：
+`workshop-upload.user.js` 的协议与存储校验部分改自 [steam-showcase-uploader](https://github.com/ZZZ-Phaethon-666/steam-showcase-uploader)（MIT，许可证全文在脚本开头）。除此之外没有复制其他项目的代码，以下是参考过的资料：
 
 - 尺寸与上传代码：[ayricky](https://github.com/ayricky/steam-workshop-splitter)、[james-ccg](https://github.com/james-ccg/steam-artwork-cropper)、[Fameboyq](https://github.com/Fameboyq/steam-artwork-cropper)、[Dxrmy](https://github.com/Dxrmy/steam-long-artwork-uploader)、[lannahirave](https://github.com/lannahirave/steam-artwork-simplifier)、[XTsat](https://github.com/XTsat/SteamGuide)、[sapic（steam.design）](https://github.com/sapic/sapic)
 - 上传教程：Steam 指南 [748624905](https://steamcommunity.com/sharedfiles/filedetails/?id=748624905)、[1655670004](https://steamcommunity.com/sharedfiles/filedetails/?id=1655670004)、[1717371438](https://steamcommunity.com/sharedfiles/filedetails/?id=1717371438)、[1128250496](https://steamcommunity.com/sharedfiles/filedetails/?id=1128250496)、[1672930440](https://steamcommunity.com/sharedfiles/filedetails/?id=1672930440)，[博客园](https://www.cnblogs.com/wayne-tao/p/12128444.html)，[知乎](https://zhuanlan.zhihu.com/p/151876875)

@@ -1,87 +1,114 @@
-// sample box
+import { drawDemo, DemoSource } from './demo-src.js';
 import { t } from './i18n.js';
-import { LAYOUTS } from './layout.js';
 import { stopPlay } from './preview.js';
 import { openSource } from './source.js';
 import { $, state } from './state.js';
 
-let mod;
-const loadDemo = async () => (mod = mod || (await import('./demo-src.js')));
+const N = 5;
+const SLANT = Math.tan((6 * Math.PI) / 180);
 
 export function bindDemo() {
   $('tryDemo').addEventListener('click', async () => {
     stopPlay();
-    const { DemoSource } = await loadDemo();
     await openSource(new DemoSource(), { name: 'sample', size: 0, lastModified: 0 });
     $('stepLayout').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // don't animate till play, pause when scrolled away (battery)
-  const canvas = $('demoCanvas');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const screen = $('screen');
+  const strips = Array.from({ length: N }, (_, i) => {
+    const el = document.createElement('span');
+    el.className = 'strip';
+    el.style.setProperty('--i', i);
+    el.style.setProperty('--s', i % 2 ? 1 : -1);
+    const c = document.createElement('canvas');
+    el.appendChild(c);
+    screen.appendChild(el);
+    return c;
+  });
   const src = document.createElement('canvas');
-  src.width = src.height = 360;
   const sctx = src.getContext('2d');
-  const L = LAYOUTS.workshop;
-  const total = L.widths.reduce((a, b) => a + b, 0) + L.gap * (L.widths.length - 1);
-  const STILL = 1.2;
+  let blade = calm ? 1 : 0;
+  let time = 0;
+  let lean = 0;
   let playing = false;
-  let clock0 = 0;
 
-  const draw = (time) => {
-    const k = Math.min(1, Math.min(440, $('demoBox').clientWidth - 52) / total);
-    const w = Math.round(total * k);
-    const h = Math.round(w * 0.9);
-    const dpr = window.devicePixelRatio || 1;
-    if (canvas.width !== Math.round(w * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = w + 'px';
-      canvas.style.height = h + 'px';
+  const draw = () => {
+    const box = strips[0].parentElement.clientWidth * N;
+    if (!box) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const h = Math.round(box < 640 ? box * 0.86 : box * 0.4);
+    const m = Math.ceil((h * SLANT) / 2) + 1;
+    const slot = box / N;
+    const W = Math.round((box + m * 2) * dpr);
+    const H = Math.round(h * dpr);
+    const cw = Math.round((slot + m * 2) * dpr);
+    if (src.width !== W || src.height !== H) {
+      src.width = W;
+      src.height = H;
+      strips.forEach((c) => {
+        c.width = cw;
+        c.height = H;
+        c.style.width = slot + m * 2 + 'px';
+        c.style.height = h + 'px';
+        c.parentElement.style.setProperty('--m', m);
+      });
     }
-    if (!mod) return;
-    mod.drawDemo(sctx, src.width, src.height, time);
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
-    ctx.clearRect(0, 0, total, h / k);
-    let x = 0;
-    const sh = src.height * 0.9;
-    L.widths.forEach((sw) => {
-      const sx = (x / total) * src.width;
-      ctx.drawImage(src, sx, 0, (sw / total) * src.width, sh, x, 0, sw, h / k);
-      x += sw + L.gap;
+    drawDemo(sctx, W, H, time, lean);
+    strips.forEach((c, i) => {
+      const ctx = c.getContext('2d');
+      ctx.drawImage(src, -Math.round(i * slot * dpr), 0);
+      if (blade >= 1 || !i) return;
+      const k = Math.min(1, Math.max(0, blade * 2 - (i - 1) / 3));
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 8 * dpr;
+      ctx.beginPath();
+      ctx.moveTo((m + (h * SLANT) / 2) * dpr, 0);
+      ctx.lineTo((m + (h * SLANT) / 2 - h * SLANT * k) * dpr, H * k);
+      ctx.stroke();
     });
   };
-  const loop = (now) => {
-    if (!playing) return;
-    draw(STILL + (now - clock0) / 1000);
-    requestAnimationFrame(loop);
-  };
+
+  if (calm) screen.classList.add('cut');
+  else {
+    const t0 = performance.now() + 350;
+    const step = (now) => {
+      blade = Math.min(1, Math.max(0, (now - t0) / 650));
+      draw();
+      if (blade < 1) return requestAnimationFrame(step);
+      screen.classList.add('cut');
+    };
+    requestAnimationFrame(step);
+    let queued = false;
+    $('drop').addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || blade < 1 || document.body.classList.contains('loaded')) return;
+      lean = 1 - (e.clientX / innerWidth) * 2;
+      if (queued || playing) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        draw();
+      });
+    });
+  }
+
   const setPlaying = (on) => {
     playing = on;
-    state.demoPlaying = on;
     $('demoPlay').textContent = t(on ? 's2.pause' : 's2.play');
-    if (on) {
-      clock0 = performance.now();
+    if (!on) return;
+    let last = performance.now();
+    const loop = (now) => {
+      if (!playing) return;
+      time += Math.max(0, now - last) / 1000;
+      last = now;
+      draw();
       requestAnimationFrame(loop);
-    }
+    };
+    requestAnimationFrame(loop);
   };
   state.updateDemoLabel = () => ($('demoPlay').textContent = t(playing ? 's2.pause' : 's2.play'));
   $('demoPlay').addEventListener('click', () => setPlaying(!playing));
-  new IntersectionObserver((es) => !es[0].isIntersecting && playing && setPlaying(false)).observe(canvas);
-  window.addEventListener('resize', () => !playing && !$('demoBox').hidden && draw(STILL));
+  new IntersectionObserver((es) => !es[0].isIntersecting && playing && setPlaying(false)).observe(screen);
+  new ResizeObserver(() => !playing && draw()).observe(screen);
   setPlaying(false);
-
-  const toggle = $('demoToggle');
-  const setOpen = async (open) => {
-    if (open) await loadDemo();
-    $('demoBox').hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.classList.toggle('on', open);
-    toggle.textContent = t(open ? 'demo.hide' : 'demo.show');
-    if (open) draw(STILL);
-    else setPlaying(false);
-  };
-  toggle.addEventListener('click', () => setOpen($('demoBox').hidden));
-  state.updateDemoToggle = () => (toggle.textContent = t($('demoBox').hidden ? 'demo.show' : 'demo.hide'));
-  setOpen(false);
 }

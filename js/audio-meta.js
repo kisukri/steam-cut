@@ -1,4 +1,3 @@
-// song name/artist from tags, length from <audio>. tags can be junk, fall back to filename
 import { readTags } from './cover.js';
 
 export function readDuration(file) {

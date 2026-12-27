@@ -72,7 +72,11 @@ export function bindTime() {
     const d = state.source.duration;
     let s = Math.max(0, Math.min(d, Number($('tStart').value) || 0));
     let e = Math.max(0, Math.min(d, Number($('tEnd').value) || d));
-    if (e < s) [s, e] = [e, s];
+    const len = state.end - state.start;
+    if (e <= s) {
+      if (which === 'start') e = Math.min(d, s + len);
+      else s = Math.max(0, e - len);
+    }
     if (e - s < 0.05) e = Math.min(d, s + 0.05);
     if (e - s < 0.05) s = Math.max(0, e - 0.05);
     if (e - s > MAX_CLIP + 0.001) {

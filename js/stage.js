@@ -133,7 +133,7 @@ export function bindCrop() {
   $('undoBtn').addEventListener('click', undoCrop);
   $('redoBtn').addEventListener('click', redoCrop);
   document.addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey || e.metaKey) || !state.source || $('stepLayout').hidden) return;
+    if (!(e.ctrlKey || e.metaKey) || !state.source || $('stepLayout').hidden || $('make').hidden) return;
     if (e.target.closest('input, textarea, select, [contenteditable]')) return;
     const k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) undoCrop();

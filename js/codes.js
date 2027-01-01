@@ -54,3 +54,6 @@ export function showcaseInfo(key) {
     place: t('code.place.' + key),
   };
 }
+export function baseCode() {
+  return `(()=>{const q=s=>[...document.querySelectorAll(s)],r=e=>e.getBoundingClientRect(),p=q('div.profile_page')[0],i=q('.profile_customization img,.profile_customization video').find(e=>r(e).width>600),f=q('.profile_customization')[0];if(!p||!(i||f))return ${JSON.stringify(t('b.conFail'))};return 'Y = '+Math.round(r(i||f).top-r(p).top+(i?0:16))})()`;
+}

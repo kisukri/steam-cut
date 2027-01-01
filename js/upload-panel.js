@@ -6,7 +6,8 @@ import { copyText } from './ui.js';
 export function syncCodeTab() {
   const panel = state.panels.find((p) => p.box === $('codePanel'));
   if (!panel) return;
-  panel.current = LAYOUT_TARGETS[state.layoutKey][0];
+  const targets = LAYOUT_TARGETS[$('stepBase').hidden ? state.layoutKey : 'featured'];
+  if (!targets.includes(panel.current)) panel.current = targets[0];
   panel.render();
 }
 

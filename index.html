@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Steam 美化工具</title>
   <meta name="description" content="Split videos, GIFs and images into Steam Workshop / Artwork showcase files in your browser. 動画や GIF を Steam ショーケース用に分割。视频 / GIF 一键切成 Steam 展柜。">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0711'/%3E%3Cpath fill='%23c99cff' d='M5 8h3.4v16H5zM9.7 8h3.4v16H9.7zM14.3 8h3.4v16h-3.4zM18.9 8h3.4v16h-3.4zM23.6 8H27v16h-3.4z'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237a2ff0'/%3E%3Cpath fill='%23fff' d='M2 4h4v20H2zM8 8h4v20H8zM14 4h4v20h-4zM20 8h4v20h-4zM26 4h4v20h-4z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -23,6 +23,67 @@
   </header>
 
   <main id="top">
+    <div class="wrap modes" id="modes" role="group">
+      <button type="button" class="seg-btn on" data-mode="make" aria-pressed="true" data-i18n="mode.make"></button>
+      <button type="button" class="seg-btn" data-mode="base" aria-pressed="false" data-i18n="mode.base"></button>
+    </div>
+
+    <section class="step wrap" id="stepBase" hidden>
+      <div class="step-head"><h2 data-i18n="b.title"></h2></div>
+      <p class="base-sub" data-i18n="b.sub"></p>
+      <input type="file" class="vh" id="baseFile" accept="image/*">
+      <div class="base-drop" id="baseDrop">
+        <label class="cta" for="baseFile" data-i18n="b.pick"></label>
+        <span class="meta" data-i18n="b.drop"></span>
+      </div>
+
+      <div id="baseWork" hidden>
+        <div class="toolbar base-file">
+          <span class="meta" id="baseName"></span>
+          <label class="pill small" for="baseFile" data-i18n="b.change"></label>
+        </div>
+        <div class="base-stage" id="baseStage">
+          <img id="baseBg" alt="">
+          <div class="base-ghost" id="baseAvatar"></div>
+          <div class="base-ghost" id="baseSide"></div>
+          <div class="base-frame" id="baseFrame"></div>
+          <div class="base-crop" id="baseCrop" tabindex="0">
+            <canvas id="baseCut"></canvas>
+            <div id="baseDesign"></div>
+            <span class="base-size" data-size="1"></span>
+          </div>
+        </div>
+        <p class="legend"><span data-i18n="b.legend"></span><span class="meta" id="baseInfo"></span></p>
+        <p class="notice" id="baseWarn" hidden></p>
+
+        <div class="toolbar">
+          <label class="field-inline"><span data-i18n="b.y"></span> <input type="number" id="baseY" min="0" max="6000" step="1"></label>
+          <button type="button" class="pill small" id="baseReset" data-i18n="b.reset"></button>
+          <label class="field-inline"><span data-i18n="b.h"></span> <input type="number" id="baseH" min="50" max="6000" step="1"></label>
+          <button type="button" class="pill small" id="baseBottom" data-i18n="b.bottom"></button>
+        </div>
+
+        <details class="adv">
+          <summary data-i18n="b.measure"></summary>
+          <div class="adv-body">
+            <p class="meta" data-i18n="b.measureHow"></p>
+            <div class="code-block">
+              <div class="code-label"><button type="button" class="copy" id="baseCopy" data-i18n="code.copy"></button></div>
+              <pre id="baseCode"></pre>
+            </div>
+          </div>
+        </details>
+
+        <div class="base-acts">
+          <button type="button" class="cta" id="baseSave" data-i18n="b.save"></button>
+          <input type="file" class="vh" id="baseDesignFile" accept="image/*,video/*">
+          <label class="pill" for="baseDesignFile" data-i18n="b.design"></label>
+          <button type="button" class="pill" id="baseUse" data-i18n="b.use" hidden></button>
+          <button type="button" class="pill" id="baseUndesign" data-i18n="b.undesign" hidden></button>
+        </div>
+      </div>
+    </section>
+
     <section class="hero" id="drop">
       <div class="wrap hero-in">
         <div class="hero-copy">

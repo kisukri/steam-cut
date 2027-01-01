@@ -1,3 +1,4 @@
+import { baseY } from './base.js';
 import { $, state } from './state.js';
 
 const KEY = 'ssc-prefs';
@@ -46,6 +47,7 @@ export function savePrefs() {
       colors: $('colors').value,
       fit: $('fitMode').value,
       bg: $('bg').value,
+      baseY: baseY(),
       player: readPrefs().player,
     };
     SWITCHES.forEach((id) => (p[id] = $(id).checked));

@@ -3,7 +3,7 @@
 // @name:en      Steam Workshop showcase uploader
 // @name:ja      Steam ワークショップ ショーケース アップローダー
 // @namespace    steam-cut
-// @version      1.3.1
+// @version      1.3.2
 // @license      MIT
 // @homepageURL  https://github.com/kisukri/steam-cut
 // @match        https://steamcommunity.com/chat*
@@ -426,8 +426,7 @@ const CSS = `
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 button:focus-visible, .seg input:focus-visible + span, .toggle input:focus-visible + i { outline: 2px solid #c99cff; outline-offset: 2px; }
 .head { display: flex; align-items: center; gap: 10px; padding: 14px 10px 14px 18px; }
-.logo { width: 20px; height: 20px; background: #c99cff;
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 3.2px, transparent 3.2px 4.2px); mask: repeating-linear-gradient(90deg, #000 0 3.2px, transparent 3.2px 4.2px); }
+.logo { flex: none; display: block; }
 .name { font-size: 14px; font-weight: 600; }
 .state { margin-left: auto; display: flex; align-items: center; gap: 6px; color: #b9abc9; font-size: 12px; white-space: nowrap; }
 .state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #ff7a8a; }
@@ -494,7 +493,7 @@ const host = document.createElement('div');
 host.id = HOST_ID;
 const root = host.attachShadow({ mode: 'open' });
 root.innerHTML = `<div class="card">
-  <div class="head"><span class="logo"></span><span class="name">${tr('title')}</span><span class="state" role="status"></span>
+  <div class="head"><svg class="logo" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#7a2ff0"/><path fill="#fff" d="M2 4h4v20H2zM8 8h4v20H8zM14 4h4v20h-4zM20 8h4v20h-4zM26 4h4v20h-4z"/></svg><span class="name">${tr('title')}</span><span class="state" role="status"></span>
     <button type="button" class="fold"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></button></div>
   <div class="body">
     <ul hidden></ul>
